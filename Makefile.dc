@@ -1,0 +1,83 @@
+# dxm - XM player for the Dreamcast's sound CPU
+#
+# From this folder, in a KOS shell (DreamSDK); ./build.sh runs the same thing:
+#
+#   make -f Makefile.dc          -> libdxm.a: the ARM driver and its KallistiOS interface (kos/dxm.h)
+#   make -f Makefile.dc loader   -> dxm_loader: the converter, for the PC (.xm -> .dxm)
+#   make -f Makefile.dc example  -> example/example.elf, plays example/aws_adwh.xm
+#                      (another module: MODULE=path/to/file.xm)
+#   make -f Makefile.dc run      -> send the example to a Dreamcast ($KOS_LOADER)
+#   make -f Makefile.dc clean
+
+all: libdxm.a
+
+MODULE ?= example/aws_adwh.xm
+
+# ARM toolchain (KOS' environ sets DC_ARM_BASE / DC_ARM_PREFIX).
+DC_ARM_BASE   ?= /opt/toolchains/dc/arm-eabi
+DC_ARM_PREFIX ?= arm-eabi
+ARM_CC        ?= $(DC_ARM_BASE)/bin/$(DC_ARM_PREFIX)-gcc
+ARM_OBJCOPY   ?= $(DC_ARM_BASE)/bin/$(DC_ARM_PREFIX)-objcopy
+# The AICA's ARM7DI is ARMv3: no Thumb, no halfword loads, no BX.
+ARM_CPU       ?= arm7di
+# Code and data share one segment: the driver is loaded as a raw binary, so the
+# linker's warning about its permissions (RWX) means nothing here.
+ARM_CFLAGS     = -mcpu=$(ARM_CPU) -marm -mno-thumb-interwork -O2 -ffreestanding \
+                 -fno-builtin -fno-strict-aliasing -nostdlib -nostartfiles \
+                 -Wa,--fix-v4bx -Wl,--fix-v4bx -Wl,--no-warn-rwx-segments
+DRIVER_SRCS    = driver/crt0.s driver/main.c driver/player.c driver/aica.c
+DRIVER_HDRS    = driver/dxm.h driver/aica.h driver/types.h
+
+# Compiler of the PC. The sources are in pre-C89 style: current compilers need
+# to be told.
+HOST_CC       ?= gcc
+HOST_CFLAGS   ?= -O2 -std=gnu89
+
+LIB_OBJS       = kos/dxm.o kos/driver.o
+EXAMPLE_OBJS   = example/main.o example/module.o
+
+KOS_CFLAGS    += -O2
+
+include $(KOS_BASE)/Makefile.rules
+
+driver/player.elf: $(DRIVER_SRCS) $(DRIVER_HDRS) driver/arm.x
+	$(ARM_CC) $(ARM_CFLAGS) -Wl,-T,driver/arm.x -o $@ $(DRIVER_SRCS) -lgcc
+
+driver/player.bin: driver/player.elf
+	$(ARM_OBJCOPY) -O binary $< $@
+
+kos/dxm.o: kos/dxm.h
+
+kos/driver.o: kos/driver.s driver/player.bin
+	$(KOS_AS) $(KOS_AFLAGS) -I . -o $@ $<
+
+libdxm.a: $(LIB_OBJS)
+	rm -f $@
+	$(KOS_AR) rcs $@ $(LIB_OBJS)
+
+loader: dxm_loader
+
+dxm_loader: loader/loader.c $(DRIVER_HDRS)
+	$(HOST_CC) $(HOST_CFLAGS) -DHOST -o $@ loader/loader.c
+
+example/module.dxm: dxm_loader $(MODULE)
+	./dxm_loader "$(MODULE)" $@
+
+example/module.o: example/module.s example/module.dxm
+	$(KOS_AS) $(KOS_AFLAGS) -I . -o $@ $<
+
+example/main.o: kos/dxm.h
+
+example: example/example.elf
+
+example/example.elf: $(EXAMPLE_OBJS) libdxm.a
+	kos-cc -o $@ $(EXAMPLE_OBJS) libdxm.a
+
+run: example/example.elf
+	$(KOS_LOADER) $<
+
+clean:
+	-rm -f $(LIB_OBJS) $(EXAMPLE_OBJS) libdxm.a driver/player.elf driver/player.bin \
+	       dxm_loader dxm_loader.exe example/module.dxm example/example.elf
+
+.PHONY: all loader example run clean

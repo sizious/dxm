@@ -1,0 +1,18 @@
+# Build outputs
+*.o
+*.a
+*.elf
+driver/player.bin
+example/module.dxm
+
+# Converter
+dxm_loader
+dxm_loader.exe
+
+# tools/dxm_sim.py
+nm.txt
+*.wav
+__pycache__/
+
+# Local backups
+backup-*/

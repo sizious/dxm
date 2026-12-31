@@ -1,0 +1,10 @@
+# Sources must keep LF line endings (core.autocrlf would turn them into CRLF)
+*.s text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.x text eol=lf
+Makefile.dc text eol=lf
+ChangeLog text eol=lf
+*.sh text eol=lf
+*.xm binary
+*.tar.gz binary
