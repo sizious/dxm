@@ -7,7 +7,7 @@ play incorrectly"). This is version 1.0, an unofficial one by DreamAgain (2026):
 the same player with its main bugs fixed, and an interface for KallistiOS. See
 `ChangeLog` for a summary.
 
-`orig/dxm-0.9.tar.gz` is the original release, untouched. Lars Olsson's site is
+The `v0.9` tag is the original release, untouched. Lars Olsson's site is
 gone, but a copy is kept at https://lars-olsson.sizious.com/: 0.9 is the only
 version there. It also has his notes on the AICA
 ([aica.txt](https://lars-olsson.sizious.com/aica.txt), "rough notes": the panning
@@ -166,7 +166,6 @@ of three modules was compared with a separate decoding of the XM.
 | `kos/` | KallistiOS interface. It replaces `control.c` of the 0.9 release |
 | `example/` | Example, with the module of the 0.9 release ("A day without her") |
 | `tools/dxm_sim.py` | Plays a converted module on a PC |
-| `orig/` | dxm 0.9 as released |
 | `licenses/` | License of the additions only, see below |
 | `ChangeLog` | History, with 0.9 |
 | `AUTHORS`, `README.dxm`, `TODO.dxm` | Texts of the 0.9 release |
